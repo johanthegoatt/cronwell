@@ -1,0 +1,8 @@
+{
+  "name": "cronwell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a cron line and Cronwell reads it back in plain words and shows the next few times it runs. Handles ranges, steps, names and the day-of-week rule. Runs in the browser. With Tock the clock.",
+  "scripts": { "test": "node --test" },
+  "license": "MIT"
+}
