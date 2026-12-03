@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cronwell — read a cron line in plain words and see when it runs next</title>
+<meta name="description" content="Paste a cron line and Cronwell reads it back in plain English and lists the next few times it runs. Handles ranges, steps, names and the day-of-week rule. With Tock the clock." />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232e5f6b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23eaf3f4'/%3E%3Cpath d='M16 16 L16 10 M16 16 L20 18' stroke='%232e5f6b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="top">
+  <h1>Cronwell</h1>
+  <p class="lede">Paste a cron line and Cronwell reads it back in plain words and shows the next few times it runs. No more guessing what <code>*/15 0-9 * * 1-5</code> means.</p>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <label class="exprlabel" for="expr">Your cron line</label>
+    <input id="expr" class="expr" spellcheck="false" autocapitalize="off" autocomplete="off"
+           aria-describedby="err" placeholder="0 9 * * 1-5" />
+    <div id="fields" class="fields" aria-hidden="true"></div>
+    <p id="err" class="err" role="alert" hidden></p>
+    <p id="plain" class="plain" aria-live="polite" hidden></p>
+
+    <div class="examples">
+      <span class="examples-label">Try one:</span>
+      <button type="button" class="chip" data-cron="*/15 * * * *">every 15 min</button>
+      <button type="button" class="chip" data-cron="0 9 * * 1-5">9am on weekdays</button>
+      <button type="button" class="chip" data-cron="0 0 1 * *">1st of the month</button>
+      <button type="button" class="chip" data-cron="30 2 * * 0">2:30am Sundays</button>
+      <button type="button" class="chip" data-cron="0 */6 * * *">every 6 hours</button>
+      <button type="button" class="chip" data-cron="@daily">@daily</button>
+    </div>
+  </section>
+
+  <section class="panel runs-panel">
+    <h2>Next runs <span class="utc-note">times in UTC</span></h2>
+    <ol id="runs" class="runs" aria-live="polite"></ol>
+  </section>
+
+  <section class="panel cheat">
+    <h2>The five fields</h2>
+    <table class="cheat-table">
+      <tbody>
+        <tr><td><code>*</code></td><td>minute</td><td>0–59</td></tr>
+        <tr><td><code>*</code></td><td>hour</td><td>0–23</td></tr>
+        <tr><td><code>*</code></td><td>day of month</td><td>1–31</td></tr>
+        <tr><td><code>*</code></td><td>month</td><td>1–12 or JAN–DEC</td></tr>
+        <tr><td><code>*</code></td><td>weekday</td><td>0–6 (Sun=0 or 7) or SUN–SAT</td></tr>
+      </tbody>
+    </table>
+    <p class="cheat-note">A field is a star (every value), a number, a list <code>1,15,30</code>, a range <code>9-17</code>, or a step <code>*/5</code>. Shortcuts: <code>@hourly</code> <code>@daily</code> <code>@weekly</code> <code>@monthly</code> <code>@yearly</code>.</p>
+  </section>
+</main>
+
+<div id="tock-dock" class="tock-dock">
+  <button id="tock" class="tock" data-mood="calm" aria-describedby="tock-bubble" type="button" title="Tock the clock">
+    <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+      <circle cx="32" cy="34" r="20" fill="#eaf3f4"/>
+      <circle cx="32" cy="34" r="20" fill="none" stroke="#2e5f6b" stroke-width="3"/>
+      <rect x="27" y="8" width="10" height="5" rx="1.5" fill="#2e5f6b"/>
+      <path class="hands" d="M32 34 L32 22 M32 34 L41 38" stroke="#214a50" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <circle class="eye" cx="25" cy="33" r="2.6" fill="#214a50"/>
+      <circle class="eye" cx="39" cy="33" r="2.6" fill="#214a50"/>
+      <path class="mouth" d="M26 43 q6 4 12 0" stroke="#214a50" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+  </button>
+  <div id="tock-bubble" class="tock-bubble" role="status" aria-live="polite"></div>
+  <button id="tock-hide" class="tock-hide" type="button" aria-label="Hide Tock">×</button>
+</div>
+
+<footer class="foot">
+  <p>Cronwell reads the classic five-field cron line (minute, hour, day of month, month, weekday) the way the original Vixie cron does, including the rule people forget: when both the day of month and the weekday are set, the job runs on a day matching <em>either</em> one, not both. Ranges, lists, steps, and month and weekday names all work, as do the <code>@hourly</code>…<code>@yearly</code> shortcuts. The run times are worked out in UTC so the answer is the same wherever you open this, and the whole thing runs in your browser — nothing you type is sent anywhere.</p>
+</footer>
+
+<script src="src/core.js"></script>
+<script src="src/tock.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
