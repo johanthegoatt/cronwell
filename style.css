@@ -86,6 +86,14 @@ h1 { margin: 0 0 4px; font-size: 1.9rem; letter-spacing: -.02em; }
 
 .runs-panel h2, .cheat h2 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: baseline; gap: 10px; }
 .utc-note { font-size: .74rem; font-weight: 400; color: var(--muted); }
+.tz-toggle {
+  font: inherit; font-size: .74rem; font-weight: 500; color: var(--muted);
+  background: transparent; border: 1px solid var(--line, #d7dcdd); border-radius: 999px;
+  padding: .1rem .55rem; cursor: pointer; vertical-align: middle; margin-left: .3rem;
+}
+.tz-toggle:hover { color: var(--ink, inherit); }
+.tz-toggle[aria-pressed="true"] { border-color: #2e5f6b; color: #2e5f6b; }
+.tz-note { font-size: .78rem; color: var(--muted); margin: .4rem 0 0; }
 .runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .runs li {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px;

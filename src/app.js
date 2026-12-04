@@ -11,6 +11,16 @@
   var errline = $("err");
   var runsList = $("runs");
   var fieldHints = $("fields");
+  var tzBtn = $("tz");
+  var tzNote = $("tz-note");
+
+  // Show the run times in UTC by default, or in the viewer's own zone when asked.
+  // Cron runs in the machine's zone, not the viewer's, so the local view is just
+  // to help picture when a run lands; the note under the list says so.
+  var showLocal = false;
+  var tzOffsetMin = new Date().getTimezoneOffset();
+  var tzName = "";
+  try { tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tzName = ""; }
 
   function esc(s) {
     return String(s).replace(/[&<>]/g, function (c) {
@@ -78,7 +88,8 @@
     var now = Date.now();
     var withSec = desc.normalized.split(/\s+/).length === 6;
     runsList.innerHTML = result.runs.map(function (d) {
-      return '<li><span class="when">' + esc(C.formatUTC(d, withSec)) + "</span>" +
+      var stamp = showLocal ? C.formatLocal(d, tzOffsetMin, withSec, tzName) : C.formatUTC(d, withSec);
+      return '<li><span class="when">' + esc(stamp) + "</span>" +
         '<span class="away">' + esc(awayText(d.getTime() - now)) + "</span></li>";
     }).join("");
   }
@@ -124,6 +135,23 @@
   });
 
   box.addEventListener("input", update);
+
+  // The UTC / local toggle under the runs heading.
+  if (tzBtn) {
+    var zoneLabel = tzName || C.tzLabelFor(tzOffsetMin);
+    tzBtn.addEventListener("click", function () {
+      showLocal = !showLocal;
+      tzBtn.setAttribute("aria-pressed", showLocal ? "true" : "false");
+      tzBtn.textContent = showLocal ? "times in " + zoneLabel : "times in UTC";
+      if (tzNote) {
+        tzNote.hidden = !showLocal;
+        tzNote.textContent = showLocal
+          ? "Shown in " + zoneLabel + ". Cron runs in the machine's own zone, not yours, so this is only to picture when a run lands."
+          : "";
+      }
+      update();
+    });
+  }
 
   var fromUrl = readUrl();
   box.value = fromUrl || "0 9 * * 1-5";
