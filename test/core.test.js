@@ -127,3 +127,45 @@ test("clock12: midnight and noon read right", function () {
   assert.strictEqual(C.clock12(12, 0), "12:00 PM");
   assert.strictEqual(C.clock12(13, 5), "1:05 PM");
 });
+
+// --- The six-field form (a leading seconds field: Quartz, Spring, node-cron) ---
+
+test("parse: six fields are accepted and marked as having seconds", function () {
+  var p = C.parse("*/15 * * * * *");
+  assert.ok(p.ok, p.error);
+  assert.strictEqual(p.fields.hasSeconds, true);
+});
+
+test("parse: still only 5 or 6 fields, not 7", function () {
+  var p = C.parse("0 0 0 0 0 0 0");
+  assert.strictEqual(p.ok, false);
+  assert.match(p.error, /5 fields|6/);
+});
+
+test("describe: every 15 seconds", function () {
+  assert.strictEqual(C.describe("*/15 * * * * *").text, "Every 15 seconds, every day.");
+});
+
+test("describe: a plain seconds-0 line reads like the five-field one", function () {
+  assert.strictEqual(C.describe("0 0 9 * * 1-5").text, "At 9:00 AM, Monday to Friday.");
+});
+
+test("describe: seconds past the minute", function () {
+  assert.strictEqual(C.describe("30 0 9 * * *").text, "At 9:00 AM, at 30 seconds past, every day.");
+});
+
+test("nextRuns: six-field steps in seconds", function () {
+  // At 30 seconds past every minute, from 00:00:00.
+  var r = C.nextRuns("30 * * * * *", START, 2);
+  assert.ok(r.ok);
+  assert.strictEqual(r.runs[0].toISOString(), "2022-01-01T00:00:30.000Z");
+  assert.strictEqual(r.runs[1].toISOString(), "2022-01-01T00:01:30.000Z");
+});
+
+test("nextRuns: a seconds list runs at each second", function () {
+  var r = C.nextRuns("15,45 0 0 * * *", START, 3);
+  assert.ok(r.ok);
+  assert.strictEqual(r.runs[0].toISOString(), "2022-01-01T00:00:15.000Z");
+  assert.strictEqual(r.runs[1].toISOString(), "2022-01-01T00:00:45.000Z");
+  assert.strictEqual(r.runs[2].toISOString(), "2022-01-02T00:00:15.000Z");
+});
