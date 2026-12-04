@@ -169,3 +169,24 @@ test("nextRuns: a seconds list runs at each second", function () {
   assert.strictEqual(r.runs[1].toISOString(), "2022-01-01T00:00:45.000Z");
   assert.strictEqual(r.runs[2].toISOString(), "2022-01-02T00:00:15.000Z");
 });
+
+// --- Showing a run in a local zone as well as UTC ---
+
+test("tzLabelFor reads an offset as UTC+/-h", function () {
+  assert.strictEqual(C.tzLabelFor(-60), "UTC+1");   // one hour ahead of UTC
+  assert.strictEqual(C.tzLabelFor(300), "UTC-5");    // five hours behind
+  assert.strictEqual(C.tzLabelFor(-330), "UTC+5:30"); // India, half-hour zone
+  assert.strictEqual(C.tzLabelFor(0), "UTC+0");
+});
+
+test("formatLocal shifts the wall clock by the offset", function () {
+  var d = at(2022, 1, 1, 9, 0); // 09:00 UTC
+  assert.strictEqual(C.formatLocal(d, -60), "Sat 1 Jan 2022, 10:00 UTC+1"); // ahead
+  assert.strictEqual(C.formatLocal(d, 300), "Sat 1 Jan 2022, 04:00 UTC-5"); // behind
+});
+
+test("formatLocal can carry a named zone and seconds", function () {
+  var d = at(2022, 1, 1, 23, 30); // 23:30 UTC
+  // UTC+2 pushes it past midnight into the 2nd.
+  assert.strictEqual(C.formatLocal(d, -120, false, "Europe/Athens"), "Sun 2 Jan 2022, 01:30 Europe/Athens");
+});
