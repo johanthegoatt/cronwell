@@ -17,6 +17,14 @@
 // them, not both. "0 0 1 * MON" runs on the 1st and on every Monday. That's how
 // the original cron has always behaved, and Cronwell follows it.
 //
+// There is also a six-field form, with a seconds field in front of the minute:
+//
+//     second  minute  hour  day-of-month  month  day-of-week
+//
+// Quartz, Spring's @Scheduled, and node-cron all use it, so a line copied from
+// one of those lands here with six fields. Cronwell reads it the same way, down
+// to the second, and labels the extra field so you can see it took.
+//
 // Times are worked out and shown in UTC so the answer is the same on every
 // machine. The page says so next to the clock.
 (function (root, factory) {
@@ -47,6 +55,7 @@
   // Each field is parsed into the set of values it allows, kept both as a sorted
   // list (for describing) and a lookup (for matching). `star` records whether the
   // field was a bare "*", which the day rule above needs to know.
+  var SECOND_FIELD = { key: "second", label: "second", min: 0, max: 59 };
   var FIELDS = [
     { key: "minute", label: "minute", min: 0, max: 59 },
     { key: "hour", label: "hour", min: 0, max: 23 },
@@ -152,17 +161,19 @@
     }
 
     var parts = line.split(/\s+/);
-    if (parts.length !== 5) {
+    if (parts.length !== 5 && parts.length !== 6) {
       return {
         ok: false,
-        error: "A cron line has 5 fields (minute hour day month weekday); this has " + parts.length + "."
+        error: "A cron line has 5 fields (minute hour day month weekday), or 6 with a seconds field in front; this has " + parts.length + "."
       };
     }
 
-    var fields = {};
-    for (var i = 0; i < FIELDS.length; i++) {
+    var hasSeconds = parts.length === 6;
+    var active = hasSeconds ? [SECOND_FIELD].concat(FIELDS) : FIELDS;
+    var fields = { hasSeconds: hasSeconds };
+    for (var i = 0; i < active.length; i++) {
       try {
-        fields[FIELDS[i].key] = parseField(parts[i], FIELDS[i]);
+        fields[active[i].key] = parseField(parts[i], active[i]);
       } catch (e) {
         return { ok: false, error: e.message, field: e.field };
       }
@@ -185,8 +196,15 @@
   // null if nothing matches within five years (an impossible line like Feb 30th).
   function nextAfter(fields, after) {
     var d = new Date(after.getTime());
-    d.setUTCSeconds(0, 0);
-    d.setUTCMinutes(d.getUTCMinutes() + 1);
+    // Step strictly after `after`. A six-field line counts in seconds, so the
+    // next candidate is one second on; a five-field line counts in minutes.
+    if (fields.hasSeconds) {
+      d.setUTCMilliseconds(0);
+      d.setUTCSeconds(d.getUTCSeconds() + 1);
+    } else {
+      d.setUTCSeconds(0, 0);
+      d.setUTCMinutes(d.getUTCMinutes() + 1);
+    }
     var stopYear = d.getUTCFullYear() + 5;
 
     while (d.getUTCFullYear() <= stopYear) {
@@ -206,6 +224,12 @@
       }
       if (!fields.minute.has[d.getUTCMinutes()]) {
         d.setUTCMinutes(d.getUTCMinutes() + 1, 0, 0);
+        continue;
+      }
+      // Seconds are only checked within an already-matching minute, so this runs
+      // at most 60 times before the minute rolls, never over the five-year guard.
+      if (fields.hasSeconds && !fields.second.has[d.getUTCSeconds()]) {
+        d.setUTCSeconds(d.getUTCSeconds() + 1, 0);
         continue;
       }
       return new Date(d.getTime());
@@ -337,18 +361,43 @@
   }
 
   // Full plain-words line. Returns { ok, text } or { ok:false, error }.
+  function secondNote(sec) {
+    if (sec.star) return "every second";
+    var every = isEveryN(sec.values, 0, 59);
+    if (every && every > 1) return "every " + every + " seconds";
+    if (sec.values.length === 1) {
+      return sec.values[0] === 0 ? null : "at " + sec.values[0] + " second" + (sec.values[0] === 1 ? "" : "s") + " past";
+    }
+    return "at seconds " + listWords(sec.values, String);
+  }
+
   function describe(expr) {
     var parsed = parse(expr);
     if (!parsed.ok) return { ok: false, error: parsed.error };
     var f = parsed.fields;
-    var text = timePhrase(f) + ", " + dayPhrase(f) + ".";
+    var text;
+    if (f.hasSeconds) {
+      var every = isEveryN(f.second.values, 0, 59);
+      if (f.minute.star && f.hour.star && every && every > 1) {
+        text = "Every " + every + " seconds, " + dayPhrase(f) + ".";
+      } else if (f.minute.star && f.hour.star && f.second.star) {
+        text = "Every second, " + dayPhrase(f) + ".";
+      } else {
+        var note = secondNote(f.second);
+        text = timePhrase(f) + (note ? ", " + note : "") + ", " + dayPhrase(f) + ".";
+      }
+    } else {
+      text = timePhrase(f) + ", " + dayPhrase(f) + ".";
+    }
     return { ok: true, text: text, normalized: parsed.normalized };
   }
 
-  function formatUTC(date) {
+  function formatUTC(date, withSeconds) {
+    var clock = pad2(date.getUTCHours()) + ":" + pad2(date.getUTCMinutes());
+    if (withSeconds) clock += ":" + pad2(date.getUTCSeconds());
     return DAY_NAMES[date.getUTCDay()].slice(0, 3) + " " +
       date.getUTCDate() + " " + MONTH_NAMES[date.getUTCMonth() + 1].slice(0, 3) + " " +
-      date.getUTCFullYear() + ", " + pad2(date.getUTCHours()) + ":" + pad2(date.getUTCMinutes()) + " UTC";
+      date.getUTCFullYear() + ", " + clock + " UTC";
   }
 
   return {
