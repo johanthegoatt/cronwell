@@ -400,12 +400,37 @@
       date.getUTCFullYear() + ", " + clock + " UTC";
   }
 
+  // The same instant shown in a local zone. `offsetMin` is what
+  // Date.prototype.getTimezoneOffset() gives: minutes the zone is BEHIND UTC, so
+  // positive west of UTC. The wall clock there is the UTC time less that offset.
+  // Pass `label` (for example from Intl) to name the zone; otherwise it shows the
+  // offset as UTC+1, UTC-5 and so on. Cron itself runs in whatever zone the
+  // machine is set to; this is only to help picture when "the next run" lands.
+  function tzLabelFor(offsetMin) {
+    var hours = -offsetMin / 60;
+    var sign = hours >= 0 ? "+" : "-";
+    var abs = Math.abs(hours);
+    var whole = Math.floor(abs);
+    var mins = Math.round((abs - whole) * 60);
+    return "UTC" + sign + whole + (mins ? ":" + pad2(mins) : "");
+  }
+  function formatLocal(date, offsetMin, withSeconds, label) {
+    var shifted = new Date(date.getTime() - offsetMin * 60000);
+    var clock = pad2(shifted.getUTCHours()) + ":" + pad2(shifted.getUTCMinutes());
+    if (withSeconds) clock += ":" + pad2(shifted.getUTCSeconds());
+    return DAY_NAMES[shifted.getUTCDay()].slice(0, 3) + " " +
+      shifted.getUTCDate() + " " + MONTH_NAMES[shifted.getUTCMonth() + 1].slice(0, 3) + " " +
+      shifted.getUTCFullYear() + ", " + clock + " " + (label || tzLabelFor(offsetMin));
+  }
+
   return {
     parse: parse,
     describe: describe,
     nextRuns: nextRuns,
     nextAfter: nextAfter,
     formatUTC: formatUTC,
+    formatLocal: formatLocal,
+    tzLabelFor: tzLabelFor,
     clock12: clock12,
     SHORTHAND: SHORTHAND,
     DAY_NAMES: DAY_NAMES,
