@@ -31,6 +31,7 @@
       <button type="button" class="chip" data-cron="0 0 1 * *">1st of the month</button>
       <button type="button" class="chip" data-cron="30 2 * * 0">2:30am Sundays</button>
       <button type="button" class="chip" data-cron="0 */6 * * *">every 6 hours</button>
+      <button type="button" class="chip" data-cron="*/15 * * * * *">every 15 sec (6-field)</button>
       <button type="button" class="chip" data-cron="@daily">@daily</button>
     </div>
   </section>
@@ -51,7 +52,7 @@
         <tr><td><code>*</code></td><td>weekday</td><td>0–6 (Sun=0 or 7) or SUN–SAT</td></tr>
       </tbody>
     </table>
-    <p class="cheat-note">A field is a star (every value), a number, a list <code>1,15,30</code>, a range <code>9-17</code>, or a step <code>*/5</code>. Shortcuts: <code>@hourly</code> <code>@daily</code> <code>@weekly</code> <code>@monthly</code> <code>@yearly</code>.</p>
+    <p class="cheat-note">A field is a star (every value), a number, a list <code>1,15,30</code>, a range <code>9-17</code>, or a step <code>*/5</code>. Shortcuts: <code>@hourly</code> <code>@daily</code> <code>@weekly</code> <code>@monthly</code> <code>@yearly</code>. A line can also have a sixth field in front, the second (<code>0&#8211;59</code>), as Quartz, Spring and node-cron use; paste one and Cronwell reads it down to the second.</p>
   </section>
 </main>
 
@@ -72,7 +73,7 @@
 </div>
 
 <footer class="foot">
-  <p>Cronwell reads the classic five-field cron line (minute, hour, day of month, month, weekday) the way the original Vixie cron does, including the rule people forget: when both the day of month and the weekday are set, the job runs on a day matching <em>either</em> one, not both. Ranges, lists, steps, and month and weekday names all work, as do the <code>@hourly</code>…<code>@yearly</code> shortcuts. The run times are worked out in UTC so the answer is the same wherever you open this, and the whole thing runs in your browser — nothing you type is sent anywhere.</p>
+  <p>Cronwell reads the classic five-field cron line (minute, hour, day of month, month, weekday) the way the original Vixie cron does, including the rule people forget: when both the day of month and the weekday are set, the job runs on a day matching <em>either</em> one, not both. Ranges, lists, steps, and month and weekday names all work, as do the <code>@hourly</code>…<code>@yearly</code> shortcuts and the six-field form that puts a seconds field in front (the one Quartz, Spring and node-cron use). The run times are worked out in UTC so the answer is the same wherever you open this, and the whole thing runs in your browser — nothing you type is sent anywhere.</p>
 </footer>
 
 <script src="src/core.js"></script>

@@ -18,9 +18,8 @@
     });
   }
 
-  var FIELD_ORDER = ["minute", "hour", "dom", "month", "dow"];
   var FIELD_NAMES = {
-    minute: "minute", hour: "hour", dom: "day of month", month: "month", dow: "weekday"
+    second: "second", minute: "minute", hour: "hour", dom: "day of month", month: "month", dow: "weekday"
   };
 
   function renderFields(expr, badField) {
@@ -30,13 +29,17 @@
       line = mapped || line;
     }
     var parts = line.split(/\s+/);
+    // Six parts means the seconds field is in front; otherwise the classic five.
+    var order = parts.length === 6
+      ? ["second", "minute", "hour", "dom", "month", "dow"]
+      : ["minute", "hour", "dom", "month", "dow"];
     var html = "";
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < order.length; i++) {
       var val = parts[i] || "";
-      var bad = FIELD_ORDER[i] === badField;
+      var bad = order[i] === badField;
       html += '<span class="field' + (bad ? " bad" : "") + '">' +
         '<span class="field-val">' + esc(val || "·") + "</span>" +
-        '<span class="field-name">' + FIELD_NAMES[FIELD_ORDER[i]] + "</span></span>";
+        '<span class="field-name">' + FIELD_NAMES[order[i]] + "</span></span>";
     }
     fieldHints.innerHTML = html;
   }
@@ -73,8 +76,9 @@
       return;
     }
     var now = Date.now();
+    var withSec = desc.normalized.split(/\s+/).length === 6;
     runsList.innerHTML = result.runs.map(function (d) {
-      return '<li><span class="when">' + esc(C.formatUTC(d)) + "</span>" +
+      return '<li><span class="when">' + esc(C.formatUTC(d, withSec)) + "</span>" +
         '<span class="away">' + esc(awayText(d.getTime() - now)) + "</span></li>";
     }).join("");
   }
