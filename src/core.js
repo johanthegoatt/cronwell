@@ -146,6 +146,35 @@
     return { values: values, has: seen, star: star };
   }
 
+  function daysInUTCMonth(date) {
+    return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  }
+
+  // The Quartz day specifiers people reach for most: "L" on day-of-month means the
+  // last day of the month, and on day-of-week "d#n" means the nth weekday d of the
+  // month (5#3 is the third Friday) while "dL" means the last such weekday. These
+  // can't be expressed as a plain list, so they're parsed into a small marker the
+  // matcher reads, kept in the same { values, has, star } shape so the rest of the
+  // code treats the field as restricted. Returns null when the text isn't special.
+  function parseDaySpecial(text, field) {
+    var t = text.trim();
+    if (field.key === "dom" && /^L$/i.test(t)) {
+      return { values: [], has: {}, star: false, special: "domLast" };
+    }
+    if (field.key === "dow") {
+      var hash = /^(.+)#([1-5])$/.exec(t);
+      if (hash) {
+        return { values: [], has: {}, star: false, special: "dowNth",
+          day: readOne(hash[1], field), nth: parseInt(hash[2], 10) };
+      }
+      var last = /^(.+)L$/i.exec(t);
+      if (last && !/^L$/i.test(t)) {
+        return { values: [], has: {}, star: false, special: "dowLast", day: readOne(last[1], field) };
+      }
+    }
+    return null;
+  }
+
   // Parse a whole line. Returns { ok, error, fields } — never throws, so the page
   // can show the message as you type.
   function parse(expr) {
@@ -173,7 +202,9 @@
     var fields = { hasSeconds: hasSeconds };
     for (var i = 0; i < active.length; i++) {
       try {
-        fields[active[i].key] = parseField(parts[i], active[i]);
+        var special = (active[i].key === "dom" || active[i].key === "dow")
+          ? parseDaySpecial(parts[i], active[i]) : null;
+        fields[active[i].key] = special || parseField(parts[i], active[i]);
       } catch (e) {
         return { ok: false, error: e.message, field: e.field };
       }
@@ -185,9 +216,22 @@
 
   // --- When does it run next? ---
 
+  function matchDom(dom, date) {
+    if (dom.special === "domLast") return date.getUTCDate() === daysInUTCMonth(date);
+    return !!dom.has[date.getUTCDate()];
+  }
+  function matchDow(dow, date) {
+    if (dow.special === "dowNth") {
+      return date.getUTCDay() === dow.day && Math.ceil(date.getUTCDate() / 7) === dow.nth;
+    }
+    if (dow.special === "dowLast") {
+      return date.getUTCDay() === dow.day && date.getUTCDate() + 7 > daysInUTCMonth(date);
+    }
+    return !!dow.has[date.getUTCDay()];
+  }
   function dayMatches(fields, date) {
-    var domOk = !!fields.dom.has[date.getUTCDate()];
-    var dowOk = !!fields.dow.has[date.getUTCDay()];
+    var domOk = matchDom(fields.dom, date);
+    var dowOk = matchDow(fields.dow, date);
     if (fields.domRestricted && fields.dowRestricted) return domOk || dowOk;
     return domOk && dowOk;
   }
@@ -325,7 +369,11 @@
     var bits = [];
 
     var dowPart = null;
-    if (!dow.star) {
+    if (dow.special === "dowNth") {
+      dowPart = "on the " + ordinal(dow.nth) + " " + DAY_NAMES[dow.day] + " of the month";
+    } else if (dow.special === "dowLast") {
+      dowPart = "on the last " + DAY_NAMES[dow.day] + " of the month";
+    } else if (!dow.star) {
       var r = isRange(dow.values);
       if (r && r.from === 1 && r.to === 5) dowPart = "Monday to Friday";
       else if (dow.values.length === 2 && dow.has[0] && dow.has[6]) dowPart = "on weekends";
@@ -333,7 +381,9 @@
     }
 
     var domPart = null;
-    if (!dom.star) {
+    if (dom.special === "domLast") {
+      domPart = "on the last day of the month";
+    } else if (!dom.star) {
       var dr = isRange(dom.values);
       if (dr) domPart = "on day " + dr.from + " to " + dr.to + " of the month";
       else domPart = "on the " + listWords(dom.values, ordinal) + " of the month";
