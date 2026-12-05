@@ -55,7 +55,7 @@
         <tr><td><code>*</code></td><td>weekday</td><td>0–6 (Sun=0 or 7) or SUN–SAT</td></tr>
       </tbody>
     </table>
-    <p class="cheat-note">A field is a star (every value), a number, a list <code>1,15,30</code>, a range <code>9-17</code>, or a step <code>*/5</code>. Shortcuts: <code>@hourly</code> <code>@daily</code> <code>@weekly</code> <code>@monthly</code> <code>@yearly</code>. A line can also have a sixth field in front, the second (<code>0&#8211;59</code>), as Quartz, Spring and node-cron use; paste one and Cronwell reads it down to the second. The Quartz day specifiers work too: <code>L</code> in the day-of-month field is the last day of the month, <code>5#3</code> in the weekday field is the 3rd Friday, and <code>5L</code> is the last Friday.</p>
+    <p class="cheat-note">A field is a star (every value), a number, a list <code>1,15,30</code>, a range <code>9-17</code>, or a step <code>*/5</code>. Shortcuts: <code>@hourly</code> <code>@daily</code> <code>@weekly</code> <code>@monthly</code> <code>@yearly</code>. A line can also have a sixth field in front, the second (<code>0&#8211;59</code>), as Quartz, Spring and node-cron use; paste one and Cronwell reads it down to the second. The Quartz day specifiers work too: <code>L</code> in the day-of-month field is the last day of the month, <code>5#3</code> in the weekday field is the 3rd Friday, <code>5L</code> is the last Friday, and <code>?</code> in either day field means "no specific value" (the other field decides).</p>
   </section>
 </main>
 
