@@ -190,3 +190,43 @@ test("formatLocal can carry a named zone and seconds", function () {
   // UTC+2 pushes it past midnight into the 2nd.
   assert.strictEqual(C.formatLocal(d, -120, false, "Europe/Athens"), "Sun 2 Jan 2022, 01:30 Europe/Athens");
 });
+
+// --- Quartz day specifiers: L (last day of month), d#n (nth weekday), dL (last weekday) ---
+
+test("dom L runs on the last day of each month", function () {
+  // From 1 Jan 2022: last day of Jan is the 31st, then 28 Feb, then 31 Mar.
+  assert.deepStrictEqual(runs("0 0 L * *"), [
+    "2022-01-31T00:00Z", "2022-02-28T00:00Z", "2022-03-31T00:00Z"
+  ]);
+});
+
+test("dow d#n runs on the nth weekday of the month", function () {
+  // Friday is day 5. The 3rd Friday of Jan 2022 is the 21st, of Feb the 18th.
+  assert.deepStrictEqual(runs("0 0 * * 5#3", 2), [
+    "2022-01-21T00:00Z", "2022-02-18T00:00Z"
+  ]);
+});
+
+test("dow d#n accepts a weekday name", function () {
+  // 2nd Monday of Jan 2022 is the 10th.
+  assert.deepStrictEqual(runs("0 0 * * MON#2", 1), ["2022-01-10T00:00Z"]);
+});
+
+test("dow dL runs on the last such weekday of the month", function () {
+  // Last Friday of Jan 2022 is the 28th, of Feb the 25th.
+  assert.deepStrictEqual(runs("0 0 * * 5L", 2), [
+    "2022-01-28T00:00Z", "2022-02-25T00:00Z"
+  ]);
+});
+
+test("describe reads the day specifiers back in plain words", function () {
+  assert.match(C.describe("0 0 L * *").text, /last day of the month/);
+  assert.match(C.describe("0 0 * * 5#3").text, /3rd Friday of the month/);
+  assert.match(C.describe("0 0 * * 5L").text, /last Friday of the month/);
+});
+
+test("a bad nth in d#n is rejected", function () {
+  // #6 is out of the 1-5 range, so it is not a special token and the field fails.
+  var r = C.parse("0 0 * * 5#6");
+  assert.strictEqual(r.ok, false);
+});
