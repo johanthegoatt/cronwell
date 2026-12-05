@@ -202,9 +202,14 @@
     var fields = { hasSeconds: hasSeconds };
     for (var i = 0; i < active.length; i++) {
       try {
-        var special = (active[i].key === "dom" || active[i].key === "dow")
-          ? parseDaySpecial(parts[i], active[i]) : null;
-        fields[active[i].key] = special || parseField(parts[i], active[i]);
+        var key = active[i].key;
+        // Quartz's "?" means "no specific value", used in day-of-month or
+        // day-of-week to say "I don't care, the other field decides". For
+        // matching it behaves exactly like "*", so read it as a star.
+        var text = ((key === "dom" || key === "dow") && parts[i] === "?") ? "*" : parts[i];
+        var special = (key === "dom" || key === "dow")
+          ? parseDaySpecial(text, active[i]) : null;
+        fields[key] = special || parseField(text, active[i]);
       } catch (e) {
         return { ok: false, error: e.message, field: e.field };
       }

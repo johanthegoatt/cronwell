@@ -230,3 +230,14 @@ test("a bad nth in d#n is rejected", function () {
   var r = C.parse("0 0 * * 5#6");
   assert.strictEqual(r.ok, false);
 });
+
+test("Quartz ? is read as no-specific-value (like a star)", function () {
+  // "0 0 1 * ?" runs on the 1st of each month regardless of weekday.
+  var r = C.parse("0 0 1 * ?");
+  assert.ok(r.ok, r.error);
+  assert.strictEqual(r.fields.dow.star, true);
+  // runs() starts from Sat 1 Jan 2022 00:00 and looks strictly after it.
+  assert.deepStrictEqual(runs("0 0 1 * ?", 2), ["2022-02-01T00:00Z", "2022-03-01T00:00Z"]);
+  // and in the day-of-month slot, "? " lets the weekday decide.
+  assert.deepStrictEqual(runs("0 0 ? * 1", 1), ["2022-01-03T00:00Z"]); // first Monday
+});
