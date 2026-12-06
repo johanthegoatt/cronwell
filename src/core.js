@@ -182,9 +182,14 @@
     var line = expr.trim();
     if (line === "") return { ok: false, error: "Type a cron line, like  0 9 * * 1-5" };
     if (line.charAt(0) === "@") {
+      // @reboot is special: it runs once when cron (or the daemon) starts, not on
+      // a clock, so it has no times to list and no fields to read.
+      if (line.toLowerCase() === "@reboot") {
+        return { ok: true, reboot: true, normalized: "@reboot" };
+      }
       var mapped = SHORTHAND[line.toLowerCase()];
       if (!mapped) {
-        return { ok: false, error: 'Unknown shorthand "' + line + '". Try @hourly, @daily, @weekly, @monthly or @yearly.' };
+        return { ok: false, error: 'Unknown shorthand "' + line + '". Try @reboot, @hourly, @daily, @weekly, @monthly or @yearly.' };
       }
       line = mapped;
     }
@@ -290,6 +295,7 @@
   function nextRuns(expr, from, count) {
     var parsed = parse(expr);
     if (!parsed.ok) return { ok: false, error: parsed.error };
+    if (parsed.reboot) return { ok: true, reboot: true, runs: [], impossible: false };
     var start = from instanceof Date ? from : new Date();
     var n = count || 5;
     var runs = [];
@@ -429,6 +435,10 @@
   function describe(expr) {
     var parsed = parse(expr);
     if (!parsed.ok) return { ok: false, error: parsed.error };
+    if (parsed.reboot) {
+      return { ok: true, reboot: true, normalized: "@reboot",
+        text: "Once, when cron (or the daemon) starts up. @reboot does not run on a clock, so it has no scheduled times." };
+    }
     var f = parsed.fields;
     var text;
     if (f.hasSeconds) {
