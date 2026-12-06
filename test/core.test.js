@@ -241,3 +241,28 @@ test("Quartz ? is read as no-specific-value (like a star)", function () {
   // and in the day-of-month slot, "? " lets the weekday decide.
   assert.deepStrictEqual(runs("0 0 ? * 1", 1), ["2022-01-03T00:00Z"]); // first Monday
 });
+
+test("@reboot parses as a start-up trigger with no fields", function () {
+  var p = C.parse("@reboot");
+  assert.strictEqual(p.ok, true);
+  assert.strictEqual(p.reboot, true);
+  assert.strictEqual(p.normalized, "@reboot");
+});
+
+test("@reboot describes itself and lists no run times", function () {
+  var d = C.describe("@reboot");
+  assert.strictEqual(d.ok, true);
+  assert.strictEqual(d.reboot, true);
+  assert.match(d.text, /start/i);
+  var r = C.nextRuns("@reboot", START, 5);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.reboot, true);
+  assert.deepStrictEqual(r.runs, []);
+  assert.strictEqual(r.impossible, false);
+});
+
+test("@reboot is accepted case-insensitively and other shorthands still work", function () {
+  assert.strictEqual(C.parse("@REBOOT").reboot, true);
+  assert.strictEqual(C.describe("@daily").ok, true);
+  assert.strictEqual(C.parse("@notathing").ok, false);
+});
