@@ -75,9 +75,19 @@
     plain.textContent = desc.text;
     plain.hidden = false;
     errline.hidden = true;
-    renderFields(expr, null);
     Tock.context("ok");
     Tock.react("happy");
+
+    // @reboot has no fields and no clock times; show the token on its own and say
+    // there is nothing to list.
+    if (desc.reboot) {
+      fieldHints.innerHTML = '<span class="field"><span class="field-val">@reboot</span>' +
+        '<span class="field-name">at start-up</span></span>';
+      runsList.innerHTML = '<li class="none">@reboot runs once when cron or the daemon starts, so there is no clock time to show.</li>';
+      return;
+    }
+
+    renderFields(expr, null);
 
     var result = C.nextRuns(expr, new Date(), 6);
     if (result.impossible) {
