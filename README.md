@@ -12,6 +12,7 @@ A cron line is five fields: minute, hour, day of month, month, weekday. Cronwell
 - lists the next few run times, with a rough "in 3 hours" next to each,
 - shows which of the five fields is wrong, and why, as you type,
 - handles stars, numbers, lists (`1,15,30`), ranges (`9-17`), steps (`*/5`), month and weekday names, and the `@hourly`…`@yearly` shortcuts,
+- recognises `@reboot`, the one shortcut that isn't a clock schedule: it runs once when cron or the daemon starts, so Cronwell says so and lists no times rather than guessing,
 - understands the Quartz day specifiers people reach for: `L` for the last day of the month, `d#n` for the nth weekday (`5#3` is the 3rd Friday), `dL` for the last such weekday, and `?` for "no specific value" in a day field,
 - keeps the line in the URL so you can share it or keep it on refresh.
 
